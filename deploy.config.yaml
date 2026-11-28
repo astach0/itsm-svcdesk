@@ -1,0 +1,22 @@
+# ai-generated: 60% - the shape is the course's example; the SLO is my Lab 3 slo.md (lab3/v1), the burn rates and the plan I chose with Claude Code (Opus 5.5) from the floor measured on 2026-11-28
+# deploy.config.yaml - the plan and the thresholds of my release (RELEASE-SPEC.md R-07 to R-11).
+# Baseline: my own accepted Lab 3 slo.md (itsmlab.yaml `baselines: {lab3: student}`).
+# Floor of my kb-index profile, measured on 2.0.0 under the course traffic (5,142 searches): 0.37 % 5xx (burn 0.37)
+# and 0.23 % slower than 0.22 s (burn 0.23). Every errors or slow candidate is at 30 % or more (burn 30).
+lab6_deploy:
+  slo:                                 # equal to my slo.md (lab3/v1), to 1e-9
+    window: 28d
+    availability: {objective: 0.99}
+    latency: {objective: 0.99, threshold_seconds: 0.22}
+  gate:                                # max_burn_rate >= 1, and max_burn_rate x (1 - objective) <= 0.20
+    availability: {max_burn_rate: 10}  # a phase fails when the canary's 5xx share exceeds 10 x (1 - 0.99) = 10 %
+    latency: {max_burn_rate: 10}       # ... or its share slower than 0.22 s exceeds 10 x (1 - 0.99) = 10 %
+    min_requests: 150                  # canary searches a weighted step must have seen before it may pass
+    interval: 5s                       # how often the gate reads Prometheus (one scrape)
+  steps:                               # canary weights in per cent; after the last step passes, promote
+    - {weight: 10, min_duration: 40s}  # 4 searches a second: 150 after ~38 s, 8 buckets of 5 s for R-22
+    - {weight: 50, min_duration: 15s}  # 20 a second: 150 after ~8 s; 15 s to see a second, larger sample
+  timeout: 170s                        # my own deadline (the runner kills the script at 180 s)
+  shadow: {tool: nginx, min_requests: 300}   # Stretch 1: mirrored searches the candidate must answer first - more
+                                             # than the 120 after which a hang stops answering (R-30)
+  flag: null                           # Stretch 2 not attempted
