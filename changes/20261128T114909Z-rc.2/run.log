@@ -1,0 +1,44 @@
+11:49:10 candidate itsmlab.local/lab6-candidate:19b11c8a40bd, stable ghcr.io/swasik/svcdesk-v2-seeded:2.0.0, strategy canary
+11:49:10 config: SLO window 28d; availability 0.99 (max burn 10); latency 0.99 under 0.22s (max burn 10); min_requests 150; interval 5s; timeout 170s; steps 10 50 % for 40 15 s
+11:49:10 Prometheus http://prometheus:9090; Caddy admin http://edge:2019
+11:49:10 gate: availability fails above 0.1, latency (slower than 0.22 s) above 0.1, each with at least 5 bad searches; arrivals below 0.25 of the expected share over 10 s fail; shadow until 300 mirrored searches; 3 upstreams
+ Container itsmlab6-cfc456ce-svcdesk-canary-1 Recreate 
+ Container itsmlab6-cfc456ce-svcdesk-canary-1 Recreated 
+ Container itsmlab6-cfc456ce-svcdesk-canary-1 Starting 
+ Container itsmlab6-cfc456ce-svcdesk-canary-1 Started 
+ Container itsmlab6-cfc456ce-svcdesk-canary-1 Waiting 
+ Container itsmlab6-cfc456ce-svcdesk-canary-1 Healthy 
+11:49:11 svcdesk-canary runs itsmlab.local/lab6-candidate:19b11c8a40bd
+11:49:11 action [closed-loop] start svcdesk-canary with the candidate at weight 0
+11:49:11 weights now 0 0 100
+11:49:11 ROUTING svcdesk release itsmlab.local/lab6-candidate:19b11c8a40bd: weights (stable canary shadow) 100 0 0 -> 0 0 100 at 2026-11-28T11:49:11Z by deploy.sh (unattended, closed-loop), started by the course runner: shadow
+11:49:11 action [closed-loop] set weights 0 0 100 (shadow)
+11:49:17 shadow 5s: 82 canary searches, 1 5xx (1.219512195 %), 0 over 0.22 s (0 %)
+11:49:22 shadow 11s: 282 canary searches, 1 5xx (0.3546099291 %), 0 over 0.22 s (0 %)
+11:49:27 shadow 16s: 483 canary searches, 1 5xx (0.2070393375 %), 2 over 0.22 s (0.4140786749 %)
+11:49:27 action [read-only] read the canary's SLIs from Prometheus 3 times in the shadow: shadow passed: 483 canary searches, 1 5xx, 2 over 0.22 s
+11:49:27 shadow passed: 483 canary searches, 1 5xx, 2 over 0.22 s
+11:49:27 weights now 90 10 0
+11:49:27 ROUTING svcdesk release itsmlab.local/lab6-candidate:19b11c8a40bd: weights (stable canary shadow) 0 0 100 -> 90 10 0 at 2026-11-28T11:49:27Z by deploy.sh (unattended, closed-loop), started by the course runner: step 1 at 10 %
+11:49:27 action [closed-loop] set weights 90 10 0 (step 1 at 10 %)
+11:49:38 step 1 at 10 % 11s: 20 canary searches, 0 5xx (0 %), 0 over 0.22 s (0 %)
+11:49:43 step 1 at 10 % 16s: 40 canary searches, 0 5xx (0 %), 0 over 0.22 s (0 %)
+11:49:49 step 1 at 10 % 22s: 60 canary searches, 0 5xx (0 %), 0 over 0.22 s (0 %)
+11:49:54 step 1 at 10 % 27s: 80 canary searches, 0 5xx (0 %), 0 over 0.22 s (0 %)
+11:49:59 step 1 at 10 % 32s: 100 canary searches, 0 5xx (0 %), 0 over 0.22 s (0 %)
+11:50:05 step 1 at 10 % 37s: 120 canary searches, 1 5xx (0.8333333333 %), 0 over 0.22 s (0 %)
+11:50:10 step 1 at 10 % 43s: 160 canary searches, 1 5xx (0.625 %), 0 over 0.22 s (0 %)
+11:50:10 action [read-only] read the canary's SLIs from Prometheus 7 times at weight 10: step 1 at 10 % passed: 160 canary searches, 1 5xx, 0 over 0.22 s
+11:50:10 step 1 at 10 % passed: 160 canary searches, 1 5xx, 0 over 0.22 s
+11:50:10 weights now 50 50 0
+11:50:10 ROUTING svcdesk release itsmlab.local/lab6-candidate:19b11c8a40bd: weights (stable canary shadow) 90 10 0 -> 50 50 0 at 2026-11-28T11:50:10Z by deploy.sh (unattended, closed-loop), started by the course runner: step 2 at 50 %
+11:50:10 action [closed-loop] set weights 50 50 0 (step 2 at 50 %)
+11:50:21 step 2 at 50 % 11s: 100 canary searches, 2 5xx (2 %), 0 over 0.22 s (0 %)
+11:50:26 step 2 at 50 % 16s: 200 canary searches, 2 5xx (1 %), 0 over 0.22 s (0 %)
+11:50:27 action [read-only] read the canary's SLIs from Prometheus 2 times at weight 50: step 2 at 50 % passed: 200 canary searches, 2 5xx, 0 over 0.22 s
+11:50:27 step 2 at 50 % passed: 200 canary searches, 2 5xx, 0 over 0.22 s
+11:50:27 weights now 0 100 0
+11:50:27 ROUTING svcdesk release itsmlab.local/lab6-candidate:19b11c8a40bd: weights (stable canary shadow) 50 50 0 -> 0 100 0 at 2026-11-28T11:50:27Z by deploy.sh (unattended, closed-loop), started by the course runner: promote: every phase passed
+11:50:27 action [closed-loop] set weights 0 100 0 (promote)
+11:50:27 record: /tmp/itsmlab6-0y7br5vb/run-2-rc.2/record/CHANGE.md
+11:50:27 outcome: promoted - every phase passed (shadow, then 10 50 %) within 10 % 5xx and 10 % over 0.22 s (78 s)

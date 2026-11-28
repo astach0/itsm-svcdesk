@@ -1,0 +1,26 @@
+11:47:49 candidate itsmlab.local/lab6-candidate:636c72013fd3, stable ghcr.io/swasik/svcdesk-v2-seeded:2.0.0, strategy canary
+11:47:49 config: SLO window 28d; availability 0.99 (max burn 10); latency 0.99 under 0.22s (max burn 10); min_requests 150; interval 5s; timeout 170s; steps 10 50 % for 40 15 s
+11:47:49 Prometheus http://prometheus:9090; Caddy admin http://edge:2019
+11:47:49 gate: availability fails above 0.1, latency (slower than 0.22 s) above 0.1, each with at least 5 bad searches; arrivals below 0.25 of the expected share over 10 s fail; shadow until 300 mirrored searches; 3 upstreams
+ Container itsmlab6-cfc456ce-svcdesk-canary-1 Recreate 
+ Container itsmlab6-cfc456ce-svcdesk-canary-1 Recreated 
+ Container itsmlab6-cfc456ce-svcdesk-canary-1 Starting 
+ Container itsmlab6-cfc456ce-svcdesk-canary-1 Started 
+ Container itsmlab6-cfc456ce-svcdesk-canary-1 Waiting 
+ Container itsmlab6-cfc456ce-svcdesk-canary-1 Healthy 
+11:47:51 svcdesk-canary runs itsmlab.local/lab6-candidate:636c72013fd3
+11:47:51 action [closed-loop] start svcdesk-canary with the candidate at weight 0
+11:47:51 weights now 0 0 100
+11:47:51 ROUTING svcdesk release itsmlab.local/lab6-candidate:636c72013fd3: weights (stable canary shadow) 100 0 0 -> 0 0 100 at 2026-11-28T11:47:51Z by deploy.sh (unattended, closed-loop), started by the course runner: shadow
+11:47:51 action [closed-loop] set weights 0 0 100 (shadow)
+11:47:56 shadow 5s: 0 canary searches, 0 5xx (0 %), 0 over 0.22 s (0 %)
+11:48:01 shadow 10s: 40 canary searches, 0 5xx (0 %), 0 over 0.22 s (0 %)
+11:48:06 shadow 15s: 40 canary searches, 0 5xx (0 %), 0 over 0.22 s (0 %)
+11:48:12 shadow 20s: 40 canary searches, 0 5xx (0 %), 0 over 0.22 s (0 %)
+11:48:12 action [read-only] read the canary's SLIs from Prometheus 4 times in the shadow
+11:48:12 ROLL BACK: arrivals: the canary's searches stopped - 0 observed in the last 10 s where its share of 400 predicts 200, in the shadow (a candidate that stops answering is never observed) (caught in the shadow: no user was answered by the candidate)
+11:48:12 weights now 100 0 0
+11:48:12 ROUTING svcdesk release itsmlab.local/lab6-candidate:636c72013fd3: weights (stable canary shadow) 0 0 100 -> 100 0 0 at 2026-11-28T11:48:12Z by deploy.sh (unattended, closed-loop), started by the course runner: roll back: arrivals: the canary's searches stopped - 0 observed in the last 10 s where its share of 400 predicts 200, in the shadow (a candidate that stops answering is never observed) (caught in the shadow: no user was answered by the candidate)
+11:48:12 action [closed-loop] set weights 100 0 0 (roll back)
+11:48:12 record: /tmp/itsmlab6-0y7br5vb/run-1-rc.1/record/CHANGE.md
+11:48:12 outcome: rolled-back - arrivals: the canary's searches stopped - 0 observed in the last 10 s where its share of 400 predicts 200, in the shadow (a candidate that stops answering is never observed) (caught in the shadow: no user was answered by the candidate) (24 s)
