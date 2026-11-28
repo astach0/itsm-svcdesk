@@ -329,7 +329,9 @@ evidence never arrives, and Prometheus not answering three looks in a row rolls 
 
 What the gate cannot see is left unbounded: a wrong answer with status 200 inside the latency threshold, extra load
 on \`kb-index\`, and anything that happens after the promotion, when 2.0.0 no longer takes traffic.
+
 EOF
+  routing_changes_table
 }
 
 # write_record <promoted|rolled-back> <reason>: $RELEASE_RECORD_DIR/CHANGE.md with R-23's front matter.
@@ -405,6 +407,45 @@ log "config: SLO window $SLO_WINDOW; availability $AVAILABILITY_OBJECTIVE (max b
 log "Prometheus $PROMETHEUS_URL; Caddy admin ${CADDY_ADMIN_URL:-via docker compose exec $CADDY_SERVICE}"
 
 
+# --- ITSM-104: every routing change, with its time and author, in one change log ------------------------------------
+# My Lab 4 postmortem's action item ITSM-104: "Record every feature-flag change with its time and author in the
+# change log, post it to the chat channel and show it on the shop dashboard, so that "what changed?" is answered in
+# one place." In this release process the switch that decides which build users get is Caddy's weights, so every
+# weight change goes through log_routing_change: a row of the record's "Routing changes" table (time, author, from,
+# to, why), a ROUTING line in run.log, and - when CHANGE_CHAT_WEBHOOK is set - one JSON message to that chat webhook.
+# The webhook is best effort (2 s, never fails the run): a release must not stop because the chat is down.
+CHANGE_AUTHOR=${CHANGE_AUTHOR:-"deploy.sh (unattended, closed-loop), started by ${USER:-the course runner}"}
+CHANGE_CHAT_WEBHOOK=${CHANGE_CHAT_WEBHOOK:-}
+ROUTING_CHANGES=()
+
+# log_routing_change <from weights> <to weights> <why>
+log_routing_change() {
+  local at from=$1 to=$2 why=$3 text
+  at=$(now_utc)
+  ROUTING_CHANGES+=("| $at | $CHANGE_AUTHOR | $from | $to | $why |")
+  text="svcdesk release $CANDIDATE: weights (stable canary shadow) $from -> $to at $at by $CHANGE_AUTHOR: $why"
+  log "ROUTING $text"
+  if [[ -n $CHANGE_CHAT_WEBHOOK ]]; then
+    curl -sS --max-time 2 -o /dev/null -H 'Content-Type: application/json' \
+      --data "$(jq -cn --arg t "$text" '{text: $t}')" "$CHANGE_CHAT_WEBHOOK" \
+      || log "ITSM-104: the chat webhook did not take the message; the record keeps it"
+  fi
+}
+
+# routing_changes_table: the change log, for the record's body.
+routing_changes_table() {
+  local row
+  echo "## Routing changes (ITSM-104)"
+  echo
+  echo "Every change of who serves the users, in order, with its time and author. Weights are stable, canary, shadow."
+  echo
+  echo "| at | author | from | to | why |"
+  echo "|---|---|---|---|---|"
+  for row in "${ROUTING_CHANGES[@]}"; do
+    echo "$row"
+  done
+}
+
 # =====================================================================================================================
 # The gate (RELEASE-SPEC.md R-09, R-10, R-15, R-19 to R-22, R-29, R-30)
 # =====================================================================================================================
@@ -451,10 +492,15 @@ weights_for() {
 }
 
 # apply_weights: set_weights with two retries - one failed admin call must not leave the candidate holding traffic.
+# apply_weights <why> <weights...>: every change also goes into the change log (ITSM-104).
 apply_weights() {
-  local try
+  local why=$1 try from; shift
+  from=$(get_weights 2>/dev/null) || from="unknown"
   for try in 1 2 3; do
-    set_weights "$@" && return 0
+    if set_weights "$@"; then
+      log_routing_change "$from" "$*" "$why"
+      return 0
+    fi
     log "set_weights $* failed (try $try)"
     sleep 1
   done
@@ -484,7 +530,7 @@ PHASE_LOOKS=0
 run_phase() {
   local name=$1 share=$2 need=$3 min_s=$4; shift 4
   local t0 c b_n b_e b_f b_a now at elapsed n e f a cn ce cf slow e_share s_share prev arrived total expected errs=0
-  apply_weights "$@" || { PHASE_REASON="$name: Caddy refused the weights $*"; return 1; }
+  apply_weights "$name" "$@" || { PHASE_REASON="$name: Caddy refused the weights $*"; return 1; }
   record_action closed-loop "set weights $* ($name)"
   t0=$(now_s)
   # The counters when the phase began, so that every look judges this phase's searches alone. After a phase in
@@ -548,7 +594,7 @@ run_phase() {
 roll_back() {
   local reason=$1
   log "ROLL BACK: $reason"
-  apply_weights $(weights_for 100 0 0) || die "the rollback's weights were refused: the candidate may still take requests"
+  apply_weights "roll back: $reason" $(weights_for 100 0 0) || die "the rollback's weights were refused: the candidate may still take requests"
   record_action closed-loop "set weights $(weights_for 100 0 0) (roll back)"
   finish rolled-back "$reason"
 }
@@ -591,6 +637,6 @@ for i in "${!STEP_WEIGHTS[@]}"; do
 done
 
 # 4. Every phase passed: the candidate takes everything.
-apply_weights $(weights_for 0 100 0) || roll_back "Caddy refused the promotion's weights"
+apply_weights "promote: every phase passed" $(weights_for 0 100 0) || roll_back "Caddy refused the promotion's weights"
 record_action closed-loop "set weights $(weights_for 0 100 0) (promote)"
 finish promoted "every phase passed (shadow, then ${STEP_WEIGHTS[*]} %) within $(calc "100 * $AVAILABILITY_T") % 5xx and $(calc "100 * $LATENCY_T") % over $LE s"
