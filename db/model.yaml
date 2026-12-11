@@ -1,0 +1,13 @@
+# ai-generated: 60% - Claude Code (Opus 5.5) filled the course's example with my keys and buckets; B from D-05 (EVIDENCE.md, ## Model)
+# Lab 7 model (DATA-SPEC.md D-08, D-09): the keyspace, each table's buckets, the three queries.
+# B is sized so that D-05's bound puts about 500 rows in a bucket: half the 1,000-row threshold.
+lab7_model:
+  keyspace: gh
+  tables:
+    events_by_repo:   {buckets: 3}     # 1,500 events of one repository / 3  = 500 per bucket, sd about 18
+    events_by_actor:  {buckets: 24}    # 12,000 events of one actor / 24     = 500 per bucket, sd about 22
+    events_by_ticket: {}               # at most four events per ticket: no bucket
+  queries:
+    repo_events:   "SELECT event_id FROM gh.events_by_repo WHERE repo = :repo AND day = :day AND bucket IN :buckets AND created_at >= :from_ts AND created_at < :to_ts"
+    actor_events:  "SELECT event_id FROM gh.events_by_actor WHERE actor = :actor AND day = :day AND bucket IN :buckets AND created_at >= :from_ts AND created_at < :to_ts"
+    ticket_events: "SELECT at, phase FROM gh.events_by_ticket WHERE ticket_id = :ticket_id"
